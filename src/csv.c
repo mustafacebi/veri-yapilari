@@ -113,7 +113,7 @@ int csv_load_static(Library *lib, const char *dir)
 
 int csv_load_reservations(Library *lib, const char *path)
 {
-    return read_file(lib, path, reservation_row) >= 0;
+    return read_file(lib, path, reservation_row);
 }
 
 /* Önce geçici dosyaya yazıp sonra adını değiştirir: yarım kayıt kalmaz */

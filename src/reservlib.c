@@ -286,6 +286,15 @@ Err lib_join_waitlist(Library *lib, int student_no, int room_id, int start, int 
     if (e == OK) return ERR_NOT_FULL;               /* oda boş, doğrudan rezervasyon yapılmalı */
     if (e != ERR_CONFLICT) return e;
 
+    /* Dilim zaten öğrencinin kendisindeyse sıraya giremez */
+    const Student *s = lib_find_student(lib, student_no);
+    for (int i = 0; i < s->res_count; i++) {
+        const Reservation *r = &lib->res[s->res_ids[i]];
+        if ((r->status == RES_ACTIVE || r->status == RES_CHECKED_IN) && r->room_id == room_id &&
+            r->start < end && start < r->end)
+            return ERR_STATE;
+    }
+
     for (int i = 0; i < lib->nwait; i++) {          /* aynı istek iki kez giremez */
         const WaitEntry *w = &lib->wait[i];
         if (w->active && w->student_no == student_no && w->room_id == room_id &&

@@ -84,6 +84,22 @@ Tartışılacak noktalar:
 ![D3](docs/grafik_d3.png)
 ![D5](docs/grafik_d5.png)
 
+## Sistem işlemlerinin karmaşıklığı (rapora bu tablo konmalı)
+
+Veri yapılarının kendi işlemleri başlangıç raporundaki 5.1 tablosuyla aynıdır (ek olarak: bubble sort'un en iyi durumu O(N)). Sistem satırlarında rapordaki tablo bazı terimleri atlıyor; koddaki gerçek maliyet aşağıdadır.
+
+n: odadaki rezervasyon, N: toplam rezervasyon (heap), S: öğrenci, r: öğrencinin kendi rezervasyonu, R: oda, k: odanın kuyruk uzunluğu, w: tüm bekleme kayıtları, V, E: graf.
+
+| İşlem | Zaman | Ek alan |
+|---|---|---|
+| Rezervasyon yap (A) | O(log S + R + r + log n + log N) | O(1) amortize |
+| İptal + bekleme listesi (B) | O(R + log n + k·A) | O(1) |
+| Bekleme listesine gir | O(log S + R + r + log n + w) | O(1) amortize |
+| Check-in | O(R) | O(1) |
+| Saati ilerlet | O(m·(log N + B)); m: heap'ten çıkan kayıt (eski kayıtlar dahil) | O(1) |
+| En yakın boş oda | O((V + E) log V + R log n + R log R) | O(V + E + R) |
+| Geri al / yinele | iptal eden yönde B, geri getiren yönde A | O(1) |
+
 ## Başlangıç raporundan farklar ve netleştirmeler
 
 Rapora bu bölümdeki haliyle yazılmalıdır.

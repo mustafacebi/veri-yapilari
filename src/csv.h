@@ -7,7 +7,9 @@
 
 /* graph.csv, rooms.csv, students.csv. Başarıda 1; hatada stderr'e yazar, 0 döner */
 int csv_load_static(Library *lib, const char *dir);
-/* Dosyadaki hatalı satırlar atlanır; dosya açılamazsa 0 */
+/* Reddedilen satır sayısını döndürür (0: tamamı yüklendi), dosya açılamazsa -1.
+ * id'ler sıralı olmak zorunda olduğu için hatalı bir satır sonrakileri de reddettirir;
+ * 0'dan büyük sonuçta dosyanın üzerine yazılmamalıdır. */
 int csv_load_reservations(Library *lib, const char *path);
 int csv_save_reservations(const Library *lib, const char *path);
 

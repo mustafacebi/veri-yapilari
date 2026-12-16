@@ -194,7 +194,7 @@ static int read_time(const char *prompt)
     int day, hour;
     for (;;) {
         read_line(prompt, line, sizeof line);
-        if (sscanf(line, "%d %d %c", &day, &hour, &extra) == 2 &&
+        if (sscanf(line, "%9d %9d %c", &day, &hour, &extra) == 2 &&
             day >= 0 && day <= 100000 && hour >= 0 && hour <= 23)
             return day * DAY_MIN + hour * 60;
         printf("Biçim: gün saat (ör. 1 14)\n");
@@ -219,7 +219,7 @@ static int read_node(Library *lib, const char *prompt)
         int node = graph_find_node(lib->g, line);
         if (node >= 0) return node;
         long id = strtol(line, &end, 10);
-        if (end != line && *end == '\0') {
+        if (end != line && *end == '\0' && id >= 0 && id <= 1000000000L) {
             Room *r = lib_find_room(lib, (int)id);
             if (r) return r->node;
         }
@@ -246,7 +246,7 @@ static void print_menu(const Library *lib)
            " 7) En yakın boş odayı öner (Dijkstra)     0) Çıkış\n");
 }
 
-static void run_menu(Library *lib)
+static void run_menu(Library *lib, int can_save)
 {
     for (;;) {
         print_menu(lib);
@@ -293,7 +293,7 @@ static void run_menu(Library *lib)
             char line[64], extra;
             int day, hour, minute = 0;
             read_line("Yeni saat (gün saat [dakika]): ", line, sizeof line);
-            int n = sscanf(line, "%d %d %d %c", &day, &hour, &minute, &extra);
+            int n = sscanf(line, "%9d %9d %9d %c", &day, &hour, &minute, &extra);
             if (n < 2 || n > 3 || day < 0 || day > 100000 || hour < 0 || hour > 23 ||
                 minute < 0 || minute > 59) {
                 printf("Biçim: gün saat [dakika] (ör. 1 10 16)\n");
@@ -309,7 +309,10 @@ static void run_menu(Library *lib)
             int from = read_node(lib, "Neredesiniz (düğüm adı / oda no): ");
             int start, end;
             read_slot(&start, &end);
-            suggest_rooms(lib, from, start, end, read_int("En az kaç kişilik: "));
+            if (end - start < MIN_DURATION || end - start > MAX_DURATION)
+                print_result(ERR_DURATION);
+            else
+                suggest_rooms(lib, from, start, end, read_int("En az kaç kişilik: "));
             break;
         }
         case 8: {
@@ -347,7 +350,11 @@ static void run_menu(Library *lib)
             walk_library(lib);
             break;
         case 14:
-            printf(csv_save_reservations(lib, RES_PATH) ? "Kaydedildi.\n" : "HATA: Kaydedilemedi.\n");
+            if (!can_save)
+                printf("HATA: %s eksik yüklendi; veri kaybolmasın diye üzerine yazılmıyor.\n"
+                       "Dosyadaki hatalı satırı düzeltip programı yeniden açın.\n", RES_PATH);
+            else
+                printf(csv_save_reservations(lib, RES_PATH) ? "Kaydedildi.\n" : "HATA: Kaydedilemedi.\n");
             break;
         default:
             printf("Geçersiz seçim.\n");
@@ -444,8 +451,8 @@ int main(int argc, char **argv)
     if (demo) {
         run_demo(&lib);              /* her zaman boş rezervasyonla başlar */
     } else {
-        csv_load_reservations(&lib, RES_PATH);
-        run_menu(&lib);
+        int rejected = csv_load_reservations(&lib, RES_PATH);
+        run_menu(&lib, rejected <= 0);
     }
     lib_free(&lib);
     return 0;

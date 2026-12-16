@@ -311,6 +311,16 @@ static void test_T11_T12_waitlist(void)
     lib_free(&lib);
 }
 
+static void test_waitlist_own_slot(void)
+{
+    Library lib;
+    setup(&lib);
+    lib_reserve(&lib, S1, 1, G(1, 10), G(1, 11), NULL);
+    ASSERT(lib_join_waitlist(&lib, S1, 1, G(1, 10), G(1, 11)) == ERR_STATE);
+    ASSERT(lib_find_room(&lib, 1)->waitlist.cnt == 0);
+    lib_free(&lib);
+}
+
 static void test_T13_noshow(void)
 {
     Library lib;
@@ -457,7 +467,7 @@ static void test_csv_roundtrip(void)
     ASSERT(csv_save_reservations(&a, path));
 
     setup(&b);
-    ASSERT(csv_load_reservations(&b, path));
+    ASSERT(csv_load_reservations(&b, path) == 0);
     ASSERT(b.nres == a.nres);
     for (int i = 0; i < a.nres && i < b.nres; i++)
         ASSERT(a.res[i].student_no == b.res[i].student_no && a.res[i].start == b.res[i].start &&
@@ -468,6 +478,24 @@ static void test_csv_roundtrip(void)
     ASSERT(lib_advance_time(&b, G(1, 14), NULL) == 2);    /* heap de yeniden kuruldu */
     lib_free(&a);
     lib_free(&b);
+    remove(path);
+}
+
+static void test_csv_bad_row(void)
+{
+    const char *path = "test_bad.tmp.csv";
+    FILE *fp = fopen(path, "w");
+    fprintf(fp, "id,student_no,room_id,start,end,status\n"
+                "0,%d,1,2040,2100,ACTIVE\n"
+                "1,99999999,2,2040,2100,ACTIVE\n"
+                "2,%d,3,2040,2100,ACTIVE\n", S1, S2);
+    fclose(fp);
+    Library lib;
+    setup(&lib);
+    ASSERT(csv_load_reservations(&lib, path) == 2);      /* eksik yükleme bildirilir */
+    ASSERT(lib.nres == 1);
+    ASSERT(csv_load_reservations(&lib, "yok.csv") == -1);
+    lib_free(&lib);
     remove(path);
 }
 
@@ -485,6 +513,7 @@ int main(void)
     test_T4_T5_T6_T7_T10();
     test_T9_checkin();
     test_T11_T12_waitlist();
+    test_waitlist_own_slot();
     test_T13_noshow();
     test_T14_ban();
     test_T14_old_noshows_expire();
@@ -493,6 +522,7 @@ int main(void)
     test_T17_nearest();
     test_T18_bfs_vs_dijkstra();
     test_csv_roundtrip();
+    test_csv_bad_row();
     printf("Geçen: %d, kalan: %d\n", passed, failed);
     return failed ? 1 : 0;
 }
