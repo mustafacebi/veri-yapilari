@@ -6,6 +6,8 @@ Kütüphane grup çalışma odası rezervasyonunu veri yapıları üzerine kuran
 
 Gerekenler: `gcc` (macOS'te Apple clang) ve `make`. Komutlar proje klasöründen çalıştırılır.
 
+Uyarısız derlendiği Apple clang 21 ile doğrulandı; GNU gcc (Linux) ile henüz denenmedi.
+
 ```sh
 make                  # ./reservlib programını derler
 ./reservlib           # menülü arayüz
