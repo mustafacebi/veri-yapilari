@@ -321,6 +321,56 @@ static void test_waitlist_own_slot(void)
     lib_free(&lib);
 }
 
+/* Öğrenci aynı saatte iki farklı odada olamaz */
+static void test_busy_elsewhere(void)
+{
+    Library lib;
+    setup(&lib);
+    int id;
+    /* Günlük toplam 3 saatin altında tutulur; yoksa önce ERR_DAILY_LIMIT döner */
+    ASSERT(lib_reserve(&lib, S1, 1, G(1, 10), G(1, 11), &id) == OK);
+    ASSERT(lib_reserve(&lib, S1, 2, G(1, 10), G(1, 12), NULL) == ERR_BUSY);      /* kısmi çakışma */
+    ASSERT(lib_reserve(&lib, S1, 1, G(1, 10), G(1, 11), NULL) == ERR_CONFLICT);  /* aynı oda: oda dolu */
+    ASSERT(lib_reserve(&lib, S1, 2, G(1, 11), G(1, 12), NULL) == OK);            /* bitişik aralık serbest */
+    ASSERT(lib_reserve(&lib, S2, 2, G(1, 10), G(1, 11), NULL) == OK);            /* başka öğrenci etkilenmez */
+
+    /* Başka odada meşgulken dolu bir odanın bekleme listesine de giremez */
+    ASSERT(lib_join_waitlist(&lib, S1, 2, G(1, 10), G(1, 11)) == ERR_BUSY);
+    ASSERT(lib_find_room(&lib, 2)->waitlist.cnt == 0);
+
+    /* İptalden sonra yer açılır */
+    ASSERT(lib_cancel(&lib, S1, id) == OK);
+    ASSERT(lib_join_waitlist(&lib, S1, 2, G(1, 10), G(1, 11)) == OK);
+    lib_free(&lib);
+
+    /* Bekleme listesi: sırada beklerken başka oda alan öğrenciye yer verilmez */
+    setup(&lib);
+    int s2_res;
+    lib_reserve(&lib, S2, 2, G(1, 10), G(1, 11), &s2_res);
+    ASSERT(lib_join_waitlist(&lib, S1, 2, G(1, 10), G(1, 11)) == OK);
+    ASSERT(lib_reserve(&lib, S1, 1, G(1, 10), G(1, 11), NULL) == OK);
+    ASSERT(lib_cancel(&lib, S2, s2_res) == OK);
+    ASSERT(lib_find_room(&lib, 2)->tree == NULL);            /* S1'e verilmedi */
+    ASSERT(lib_find_room(&lib, 2)->waitlist.cnt == 1);       /* zamanı geçmediği için sırada */
+
+    lib_free(&lib);
+
+    /* Geri al da aynı kurala uyar: iptal geri alınırken öğrenci başka odadaysa reddedilir */
+    setup(&lib);
+    lib_reserve(&lib, S1, 1, G(1, 10), G(1, 11), &id);       /* A */
+    lib_cancel(&lib, S1, id);                                /* A iptal */
+    lib_reserve(&lib, S2, 2, G(1, 10), G(1, 11), &s2_res);   /* B */
+    ASSERT(lib_join_waitlist(&lib, S1, 2, G(1, 10), G(1, 11)) == OK);
+    ASSERT(lib_cancel(&lib, S2, s2_res) == OK);              /* oda 2 bekleyen S1'e verilir */
+    ASSERT(lib_find_room(&lib, 2)->tree != NULL);
+    ASSERT(lib_undo(&lib) == ERR_CONFLICT);                  /* B'nin iptali: oda 2 artık S1'de */
+    ASSERT(lib_undo(&lib) == ERR_STATE);                     /* B zaten iptal */
+    ASSERT(lib_undo(&lib) == ERR_BUSY);                      /* A'yı geri getirmek: S1 oda 2'de */
+    ASSERT(lib.res[id].status == RES_CANCELLED);
+    ASSERT(lib_find_room(&lib, 1)->tree == NULL);
+    lib_free(&lib);
+}
+
 static void test_T13_noshow(void)
 {
     Library lib;
@@ -462,9 +512,13 @@ static void test_csv_roundtrip(void)
     int x, y, z;
     lib_reserve(&a, S1, 1, G(1, 10), G(1, 11), &x);
     lib_reserve(&a, S2, 1, G(1, 11), G(1, 13), &y);
+    ASSERT(csv_save_reservations(&a, path));              /* dosya oluşur */
     lib_reserve(&a, S3, 2, G(1, 10), G(1, 11), &z);
     lib_cancel(&a, S3, z);
-    ASSERT(csv_save_reservations(&a, path));
+    ASSERT(csv_save_reservations(&a, path));              /* var olan dosyanın üzerine (Windows) */
+    FILE *leftover = fopen("test_reservations.tmp.csv.tmp", "r");
+    ASSERT(leftover == NULL);                             /* geçici dosya kalmamalı */
+    if (leftover) fclose(leftover);
 
     setup(&b);
     ASSERT(csv_load_reservations(&b, path) == 0);
@@ -514,6 +568,7 @@ int main(void)
     test_T9_checkin();
     test_T11_T12_waitlist();
     test_waitlist_own_slot();
+    test_busy_elsewhere();
     test_T13_noshow();
     test_T14_ban();
     test_T14_old_noshows_expire();

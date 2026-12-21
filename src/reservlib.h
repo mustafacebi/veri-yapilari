@@ -64,7 +64,8 @@ typedef struct {
 typedef enum {
     OK, ERR_NO_STUDENT, ERR_NO_ROOM, ERR_DURATION, ERR_HOURS, ERR_PAST, ERR_TOO_FAR,
     ERR_DAILY_LIMIT, ERR_BANNED, ERR_CONFLICT, ERR_NOT_FOUND, ERR_NOT_OWNER,
-    ERR_STARTED, ERR_CHECKIN_WINDOW, ERR_BAD_CODE, ERR_STATE, ERR_NOT_FULL, ERR_NOTHING
+    ERR_STARTED, ERR_CHECKIN_WINDOW, ERR_BAD_CODE, ERR_STATE, ERR_NOT_FULL, ERR_NOTHING,
+    ERR_BUSY                       /* öğrencinin aynı saatte başka bir odada rezervasyonu var */
 } Err;
 
 typedef struct { int room_id; int dist; } RoomOption;   /* dist: metre */

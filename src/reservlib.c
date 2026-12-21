@@ -170,6 +170,19 @@ static int daily_total(const Library *lib, const Student *s, int day)
     return total;
 }
 
+/* Öğrencinin [start, end) ile çakışan, başka bir odadaki aktif rezervasyonu var mı.
+ * Aynı odadaki çakışma oda dolu sayılır (ERR_CONFLICT), burada bakılmaz. */
+static int busy_elsewhere(const Library *lib, const Student *s, int room_id, int start, int end)
+{
+    for (int i = 0; i < s->res_count; i++) {
+        const Reservation *r = &lib->res[s->res_ids[i]];
+        if ((r->status == RES_ACTIVE || r->status == RES_CHECKED_IN) && r->room_id != room_id &&
+            r->start < end && start < r->end)
+            return 1;
+    }
+    return 0;
+}
+
 /* ================= Kurallar ve işlemler ================= */
 
 Err lib_check_rules(Library *lib, int student_no, int room_id, int start, int end)
@@ -192,6 +205,7 @@ Err lib_check_rules(Library *lib, int student_no, int room_id, int start, int en
     if (s->banned_until > lib->now) return ERR_BANNED;
     if (daily_total(lib, s, start / DAY_MIN) + duration > DAILY_LIMIT)
         return ERR_DAILY_LIMIT;
+    if (busy_elsewhere(lib, s, room_id, start, end)) return ERR_BUSY;
     if (it_find_overlap(room->tree, start, end) != -1) return ERR_CONFLICT;
     return OK;
 }
@@ -428,9 +442,10 @@ const char *lib_strerror(Err e)
         "Rezervasyon bulunamadı", "Bu rezervasyon size ait değil",
         "Rezervasyon başladı, iptal edilemez", "Check-in süresi dışında",
         "Oda kodu yanlış", "İşlem rezervasyonun şu anki durumuna uygun değil",
-        "Oda boş; bekleme listesi yerine rezervasyon yapın", "Geri alınacak/yinelenecek işlem yok"
+        "Oda boş; bekleme listesi yerine rezervasyon yapın", "Geri alınacak/yinelenecek işlem yok",
+        "Bu saatte başka bir odada rezervasyonunuz var"
     };
-    return (e >= OK && e <= ERR_NOTHING) ? msg[e] : "Bilinmeyen hata";
+    return (e >= OK && e <= ERR_BUSY) ? msg[e] : "Bilinmeyen hata";
 }
 
 const char *lib_status_name(ResStatus s)

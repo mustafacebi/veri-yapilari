@@ -6,7 +6,7 @@ Kütüphane grup çalışma odası rezervasyonunu veri yapıları üzerine kuran
 
 Gerekenler: `gcc` (macOS'te Apple clang) ve `make`. Komutlar proje klasöründen çalıştırılır.
 
-Uyarısız derlendiği Apple clang 21 ile doğrulandı; GNU gcc (Linux) ile henüz denenmedi.
+Apple clang 21 (macOS) ve clang (Linux x86_64, Ubuntu/WSL) ile uyarısız derlenip tüm testleri geçti. GNU gcc ile denenmedi.
 
 ```sh
 make                  # ./reservlib programını derler
@@ -24,6 +24,16 @@ Bellek sızıntısı denetimi:
 leaks --atExit -- ./reservlib --demo           # macOS
 valgrind --leak-check=full ./reservlib --demo  # Linux
 ```
+
+### Windows
+
+En kolay yol WSL (Ubuntu) içinde yukarıdaki komutları çalıştırmaktır. MinGW-w64 ile de derlenebilir; `make` yoksa:
+
+```sh
+gcc -std=c11 -Wall -Wextra -O2 -o reservlib.exe src/main.c src/containers.c src/interval_tree.c src/graph.c src/sort.c src/reservlib.c src/csv.c
+```
+
+Program çıktısı UTF-8'dir. Türkçe karakterlerin konsolda doğru görünmesi için çalıştırmadan önce `chcp 65001` komutunu verin.
 
 Zaman girişi `gün saat` biçimindedir: `1 14` = 1. gün 14.00. Simülasyon G0 08.00'de başlar; saat yalnızca menüdeki 6. seçenekle ilerler.
 
@@ -86,9 +96,9 @@ Tartışılacak noktalar:
 ![D3](docs/grafik_d3.png)
 ![D5](docs/grafik_d5.png)
 
-## Sistem işlemlerinin karmaşıklığı (rapora bu tablo konmalı)
+## Sistem işlemlerinin karmaşıklığı
 
-Veri yapılarının kendi işlemleri başlangıç raporundaki 5.1 tablosuyla aynıdır (ek olarak: bubble sort'un en iyi durumu O(N)). Sistem satırlarında rapordaki tablo bazı terimleri atlıyor; koddaki gerçek maliyet aşağıdadır.
+Veri yapılarının kendi işlemleri başlangıç raporundaki 5.1 tablosuyla aynıdır (ek olarak: bubble sort'un en iyi durumu O(N)). Sistem işlemlerinin koddaki maliyeti aşağıdadır.
 
 n: odadaki rezervasyon, N: toplam rezervasyon (heap), S: öğrenci, r: öğrencinin kendi rezervasyonu, R: oda, k: odanın kuyruk uzunluğu, w: tüm bekleme kayıtları, V, E: graf.
 
@@ -104,18 +114,17 @@ n: odadaki rezervasyon, N: toplam rezervasyon (heap), S: öğrenci, r: öğrenci
 
 ## Başlangıç raporundan farklar ve netleştirmeler
 
-Rapora bu bölümdeki haliyle yazılmalıdır.
-
 - Döndürme fonksiyonlarının adı ders notundaki gibi `rightRotate` / `leftRotate`.
-- Günlük 3 saat kontrolü için her öğrenci kendi rezervasyon listesini tutar. Karmaşıklık, öğrencinin toplam rezervasyon sayısıyla doğrusaldır (raporda `N_gün` yazıyor).
-- Oda araması doğrusaldır, O(R). Karmaşıklık tablosundaki sistem işlemlerine bu terim eklenmelidir (R = 9 olduğu için pratikte sabit).
+- Günlük 3 saat kontrolü için her öğrenci kendi rezervasyon listesini tutar. Karmaşıklık, öğrencinin toplam rezervasyon sayısıyla doğrusaldır (başlangıç raporunda `N_gün`).
+- Bir öğrenci aynı saatte iki farklı odada rezervasyon tutamaz (`ERR_BUSY`). Kontrol aynı rezervasyon listesi üzerinden yapılır; bekleme listesi ve geri al da bu kurala uyar.
+- Oda araması doğrusaldır, O(R); sistem işlemlerinin karmaşıklığında bu terim yer alır (R = 9 olduğu için pratikte sabit).
 - Geri alma, iptal kurallarına uyar (başlamış ya da check-in yapılmış rezervasyon geri alınamaz). Reddedilen işlem yığından atılır. Geri almayla boşalan oda bekleme listesine verilir.
 - Yer açılınca kuyruktaki her kayıt sırayla bir kez denenir; kurallara uyan herkes FIFO sırasıyla yer alır.
-- `RoomOption` yapısı raporda tanımsızdı: `{ room_id, dist }`.
+- `RoomOption` yapısı başlangıç raporunda tanımsızdı: `{ room_id, dist }`.
 
 ## Bilinen kısıtlar
 
-- Yalnız rezervasyonlar kaydedilir. Simülasyon saati, gelmeme geçmişi, yasaklar, bekleme listesi ve geri al yığınları program kapanınca silinir (raporun CSV sütunlarında yerleri yok).
+- Yalnız rezervasyonlar kaydedilir. Simülasyon saati, gelmeme geçmişi, yasaklar, bekleme listesi ve geri al yığınları program kapanınca silinir (CSV biçiminde bunlar için sütun yok).
 - Gelmeme ile boşalan dilim, **aynı başlangıç saatini** bekleyen öğrenciye verilemez: 15 dakika geçtiği için başlangıç artık geçmiştedir ve "geçmiş saat seçilemez" kuralı uygulanır. Kuyruk yalnızca daha geç başlayan istekler için işe yarar.
 - CSV alanlarında virgül desteklenmez.
 - Grafik arayüz yoktur.

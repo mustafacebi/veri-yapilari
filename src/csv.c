@@ -131,5 +131,14 @@ int csv_save_reservations(const Library *lib, const char *path)
     }
     int ok = !ferror(fp);
     if (fclose(fp) != 0) ok = 0;
-    return ok && rename(tmp, path) == 0;
+    if (!ok) {
+        remove(tmp);
+        return 0;
+    }
+#ifdef _WIN32
+    /* Windows'ta rename, hedef dosya varsa başarısız olur; önce eskisi silinir.
+     * rename yine başarısız olursa veri .tmp dosyasında kalır. */
+    remove(path);
+#endif
+    return rename(tmp, path) == 0;
 }
