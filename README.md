@@ -71,7 +71,7 @@ src/    containers, interval_tree, sort, graph  (veri yapıları, iş kuralında
 tests/  test_main.c
 bench/  bench.c
 data/   graph.csv, rooms.csv, students.csv, reservations.csv (uydurma veri)
-docs/   ölçüm sonuçları, grafikler, ANLATIM.md
+docs/   ölçüm sonuçları, grafikler, ANLATIM.md, proje raporu (.docx)
 ```
 
 ## Ölçüm sonuçları
