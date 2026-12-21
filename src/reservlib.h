@@ -80,6 +80,7 @@ int  lib_restore_reservation(Library *lib, int id, int student_no, int room_id,
                              int start, int end, ResStatus status);   /* CSV'den yükleme */
 
 /* ---- İşlemler ---- */
+Err lib_check_slot(int start, int end);      /* yalnız süre ve açık saat kuralları */
 Err lib_check_rules(Library *lib, int student_no, int room_id, int start, int end);
 Err lib_reserve(Library *lib, int student_no, int room_id, int start, int end, int *out_id);
 Err lib_cancel(Library *lib, int student_no, int res_id);

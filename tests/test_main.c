@@ -274,6 +274,21 @@ static void test_T4_T5_T6_T7_T10(void)
     lib_free(&lib);
 }
 
+/* Süre ve açık saat kuralları tek başına (menüdeki en yakın oda önerisi de kullanır) */
+static void test_check_slot(void)
+{
+    ASSERT(lib_check_slot(G(1, 10), G(1, 11)) == OK);
+    ASSERT(lib_check_slot(G(1, 8), G(1, 11)) == OK);                  /* açılış, 3 saat */
+    ASSERT(lib_check_slot(G(1, 19), G(1, 22)) == OK);                 /* kapanışta biter */
+    ASSERT(lib_check_slot(G(1, 23), G(1, 24)) == ERR_HOURS);          /* kapalı saat */
+    ASSERT(lib_check_slot(G(1, 7), G(1, 8)) == ERR_HOURS);
+    ASSERT(lib_check_slot(G(1, 21), G(1, 23)) == ERR_HOURS);          /* kapanışı aşar */
+    ASSERT(lib_check_slot(G(1, 10) + 30, G(1, 11) + 30) == ERR_HOURS);/* tam saat değil */
+    ASSERT(lib_check_slot(G(1, 10), G(1, 14)) == ERR_DURATION);
+    ASSERT(lib_check_slot(G(1, 10), G(1, 10) + 30) == ERR_DURATION);
+    ASSERT(lib_check_slot(G(1, 10), G(1, 10)) == ERR_DURATION);
+}
+
 static void test_T9_checkin(void)
 {
     Library lib;
@@ -565,6 +580,7 @@ int main(void)
     test_graph_random();
     test_T1_T2_T3_T8();
     test_T4_T5_T6_T7_T10();
+    test_check_slot();
     test_T9_checkin();
     test_T11_T12_waitlist();
     test_waitlist_own_slot();

@@ -185,13 +185,8 @@ static int busy_elsewhere(const Library *lib, const Student *s, int room_id, int
 
 /* ================= Kurallar ve işlemler ================= */
 
-Err lib_check_rules(Library *lib, int student_no, int room_id, int start, int end)
+Err lib_check_slot(int start, int end)
 {
-    Student *s = lib_find_student(lib, student_no);
-    if (!s) return ERR_NO_STUDENT;
-    Room *room = lib_find_room(lib, room_id);
-    if (!room) return ERR_NO_ROOM;
-
     if (start < 0 || end <= start) return ERR_DURATION;
     int duration = end - start;
     if (duration < MIN_DURATION || duration > MAX_DURATION || duration % 60 != 0)
@@ -200,6 +195,19 @@ Err lib_check_rules(Library *lib, int student_no, int room_id, int start, int en
     int clock = start % DAY_MIN;                    /* gün içindeki saat */
     if (clock % 60 != 0 || clock < OPEN_MIN || clock + duration > CLOSE_MIN)
         return ERR_HOURS;
+    return OK;
+}
+
+Err lib_check_rules(Library *lib, int student_no, int room_id, int start, int end)
+{
+    Student *s = lib_find_student(lib, student_no);
+    if (!s) return ERR_NO_STUDENT;
+    Room *room = lib_find_room(lib, room_id);
+    if (!room) return ERR_NO_ROOM;
+
+    Err e = lib_check_slot(start, end);
+    if (e != OK) return e;
+    int duration = end - start;
     if (start < lib->now) return ERR_PAST;
     if (start / DAY_MIN - lib->now / DAY_MIN > MAX_DAYS_AHEAD) return ERR_TOO_FAR;
     if (s->banned_until > lib->now) return ERR_BANNED;

@@ -309,8 +309,10 @@ static void run_menu(Library *lib, int can_save)
             int from = read_node(lib, "Neredesiniz (düğüm adı / oda no): ");
             int start, end;
             read_slot(&start, &end);
-            if (end - start < MIN_DURATION || end - start > MAX_DURATION)
-                print_result(ERR_DURATION);
+            Err e = lib_check_slot(start, end);      /* süre ve açık saatler */
+            if (e == OK && start < lib->now) e = ERR_PAST;
+            if (e != OK)
+                print_result(e);
             else
                 suggest_rooms(lib, from, start, end, read_int("En az kaç kişilik: "));
             break;
